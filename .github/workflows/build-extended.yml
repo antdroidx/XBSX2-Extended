@@ -29,7 +29,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: deps
-          key: extended-uwp-v143-v1-${{ hashFiles('.github/workflows/scripts/uwp/build-dependencies-uwp.bat', '.github/workflows/scripts/common/*.patch') }}
+          key: extended-uwp-v145-v1-${{ hashFiles('.github/workflows/scripts/uwp/build-dependencies-uwp.bat', '.github/workflows/scripts/common/*.patch') }}
       - name: Build UWP dependencies
         if: steps.deps.outputs.cache-hit != 'true'
         shell: cmd
@@ -55,7 +55,7 @@ jobs:
         if: inputs.dependencies_only != true
         shell: pwsh
         run: |
-          msbuild PCSX2_qt.sln /m /v:minimal '/p:Configuration=Release AVX2' /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0.26100.0 /p:WINRT_XBOX=1 /p:AppxPackageDir="$PWD/AppPackages/" /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Always /p:AppxBundlePlatforms=x64 /p:AppxSymbolPackageEnabled=false /t:restore,build /p:RestorePackagesConfig=true
+          msbuild PCSX2_qt.sln /m /v:minimal '/p:Configuration=Release AVX2' /p:Platform=x64 /p:PlatformToolset=v145 /p:WindowsTargetPlatformVersion=10.0.26100.0 /p:WINRT_XBOX=1 /p:AppxPackageDir="$PWD/AppPackages/" /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Always /p:AppxBundlePlatforms=x64 /p:AppxSymbolPackageEnabled=false /t:restore,build /p:RestorePackagesConfig=true
           if ($LASTEXITCODE -ne 0) { throw 'Xbox build failed.' }
       - name: Verify installable package
         if: inputs.dependencies_only != true

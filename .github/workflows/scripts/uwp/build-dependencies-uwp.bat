@@ -67,7 +67,7 @@ set HARFBUZZ=14.2.0
 set LIBJPEGTURBO=3.2.0
 set LIBPNG=1658
 set LIBPNGLONG=1.6.58
-set SDL=uwp-3.4.12
+set SDL=329eadb4cdbb6207d619b1e4e300afa269d131cf
 set LZ4=1.10.0
 set WEBP=1.6.0
 set ZLIB=1.3.2
@@ -89,7 +89,7 @@ call :downloadfile "lpng%LIBPNG%.zip" https://download.sourceforge.net/libpng/lp
 call :downloadfile "lpng%LIBPNG%-apng.patch.gz" https://download.sourceforge.net/libpng-apng/libpng-%LIBPNGLONG%-apng.patch.gz eee7dea22ed502868017971c86c63c4ed1e6085de0baebfdcc3d3322f00f3eb0 || goto error
 call :downloadfile "libjpeg-turbo-%LIBJPEGTURBO%.tar.gz" "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/%LIBJPEGTURBO%/libjpeg-turbo-%LIBJPEGTURBO%.tar.gz" 6f30092cef9fb839779646608f4ee14ae3cbac989c47fa05e841b0841f09878e || goto error
 call :downloadfile "libwebp-%WEBP%.tar.gz" "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-%WEBP%.tar.gz" e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564 || goto error
-call :downloadfile "%SDL%.zip" "https://github.com/SternXD/SDL3-uwp/archive/refs/heads/%SDL%.zip" 1149c0965c35474f0176f0333ec7450bcbda6d5500b2d409442d37e9b5a16d8b || goto error
+call :downloadfile "%SDL%.zip" "https://github.com/XboxEmulationHub/SDL3-UWP/archive/%SDL%.zip" 64c4ecd07ae480cd491b02e042b54ff0d9b3a1e3c627fec6d9d9306ea1e3221f || goto error
 call :downloadfile "lz4-%LZ4%.zip" "https://github.com/lz4/lz4/archive/refs/tags/v%LZ4%.zip" 3224b4c80f351f194984526ef396f6079bd6332dd9825c72ac0d7a37b3cdc565 || goto error
 call :downloadfile "zlib%ZLIBSHORT%.zip" "https://github.com/madler/zlib/releases/download/v%ZLIB%/zlib%ZLIBSHORT%.zip" e8bf55f3017aa181690990cb58a994e77885da140609fc8f94abe9b65d2cae28 || goto error
 call :downloadfile "zstd-%ZSTD%.zip" "https://github.com/facebook/zstd/archive/refs/tags/v%ZSTD%.zip" 7897bc5d620580d9b7cd3539c44b59d78f3657d33663fe97a145e07b4ebd69a4 || goto error
@@ -195,9 +195,9 @@ ninja -C build install || goto error
 cd .. || goto error
 
 echo Building SDL...
-rmdir /S /Q "SDL3-uwp-%SDL%"
+rmdir /S /Q "SDL3-UWP-%SDL%"
 %SEVENZIP% x "%SDL%.zip" || goto error
-cd "SDL3-uwp-%SDL%" || goto error
+cd "SDL3-UWP-%SDL%" || goto error
 cmake -B build -DCMAKE_BUILD_TYPE=Release %UWP_CMAKE_FLAGS% %FORCEPDB% -DCMAKE_INSTALL_PREFIX="%INSTALLDIR%" -DBUILD_SHARED_LIBS=ON -DSDL_SHARED=ON -DSDL_STATIC=OFF -G Ninja || goto error
 cmake --build build --parallel || goto error
 ninja -C build install || goto error
@@ -267,8 +267,7 @@ exit 0
 
 :error
 echo Failed with error #%errorlevel%.
-pause
-exit %errorlevel%
+exit /B 1
 
 :downloadfile
 if not exist "%~1" (
