@@ -1,0 +1,82 @@
+name: Build XBSX2 Extended
+
+on:
+  workflow_dispatch:
+    inputs:
+      dependencies_only:
+        description: Build and cache UWP dependencies only
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+
+permissions:
+  contents: read
+
+jobs:
+  xbox:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      POWERSHELL_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v6
+      - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
+      - name: Cache UWP dependencies
+        id: deps
+        uses: actions/cache@v5
+        with:
+          path: deps
+          key: extended-uwp-v143-v1-${{ hashFiles('.github/workflows/scripts/uwp/build-dependencies-uwp.bat', '.github/workflows/scripts/common/*.patch') }}
+      - name: Build UWP dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        shell: cmd
+        env:
+          DEBUG: 0
+        run: .github\workflows\scripts\uwp\build-dependencies-uwp.bat
+      - name: Verify Extended source and regression tests
+        if: inputs.dependencies_only != true
+        run: python tools/extended/verify.py
+      - name: Restore NuGet packages
+        if: inputs.dependencies_only != true
+        run: nuget restore PCSX2_qt.sln
+      - name: Import package signing certificate
+        if: inputs.dependencies_only != true
+        shell: pwsh
+        env:
+          EXTENDED_PFX: ${{ secrets.XBSX2_EXTENDED_PFX }}
+        run: |
+          if (!$env:EXTENDED_PFX) { throw 'Missing XBSX2_EXTENDED_PFX signing secret.' }
+          New-Item -ItemType Directory -Force build-signing | Out-Null
+          [IO.File]::WriteAllBytes((Join-Path $PWD 'build-signing/extended.pfx'), [Convert]::FromBase64String($env:EXTENDED_PFX))
+      - name: Build Xbox Series X AVX2 package
+        if: inputs.dependencies_only != true
+        shell: pwsh
+        run: |
+          msbuild PCSX2_qt.sln /m /v:minimal '/p:Configuration=Release AVX2' /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0.26100.0 /p:WINRT_XBOX=1 /p:AppxPackageDir="$PWD/AppPackages/" /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Always /p:AppxBundlePlatforms=x64 /p:AppxSymbolPackageEnabled=false /t:restore,build /p:RestorePackagesConfig=true
+          if ($LASTEXITCODE -ne 0) { throw 'Xbox build failed.' }
+      - name: Verify installable package
+        if: inputs.dependencies_only != true
+        run: python tools/extended/verify_package.py AppPackages
+      - name: Upload Xbox Series X preview
+        if: inputs.dependencies_only != true
+        uses: actions/upload-artifact@v6
+        with:
+          name: XBSX2-Extended-0.1.0-preview.1-AVX2
+          if-no-files-found: error
+          path: |
+            AppPackages/**/*.msixbundle
+            AppPackages/**/*.appxbundle
+            AppPackages/**/*.cer
+            AppPackages/**/Dependencies/**
+            AppPackages/**/Add-AppDevPackage.ps1
+            AppPackages/**/SHA256SUMS.txt
+            AppPackages/**/BUILD_INFO.json
+      - name: Remove runner signing key
+        if: always()
+        shell: pwsh
+        run: |
+          $key = Join-Path $env:GITHUB_WORKSPACE 'build-signing/extended.pfx'
+          if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key -Force }
