@@ -3369,7 +3369,7 @@ void FullscreenUI::DrawGraphicsSettingsPage(SettingsInterface* bsi, bool show_ad
 		static constexpr const char* texture_methods[] = {"Auto (NCAA NEXT legacy)", "Legacy (JD4029)", "Current"};
 		DrawIntListSetting(bsi, FSUI_ICONSTR(ICON_FA_IMAGES, "Texture Replacement Method"),
 			FSUI_CSTR("Auto uses legacy NCAA Football 06 texture names. Changing the method reloads the renderer."),
-			"EmuCore/GS", "TextureReplacementMethod", 0, texture_methods, std::size(texture_methods));
+			"EmuCore/GS", "TextureReplacementMethod", 0, texture_methods, std::size(texture_methods), false);
 		DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_IMAGES, "Load Textures"), FSUI_CSTR("Loads replacement textures where available and user-provided."),
 			"EmuCore/GS", "LoadTextureReplacements", false);
 		DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_SPINNER, "Asynchronous Texture Loading"),
