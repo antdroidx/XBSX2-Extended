@@ -83,6 +83,17 @@ jobs:
             AppPackages/**/Add-AppDevPackage.ps1
             AppPackages/**/SHA256SUMS.txt
             AppPackages/**/BUILD_INFO.json
+      - name: Preserve failed package for diagnosis
+        if: failure() && inputs.dependencies_only != true
+        uses: actions/upload-artifact@v6
+        with:
+          name: XBSX2-Extended-package-diagnostics-${{ github.run_id }}
+          if-no-files-found: ignore
+          path: |
+            AppPackages/**/*.msixbundle
+            AppPackages/**/*.appxbundle
+            AppPackages/**/*.cer
+            AppPackages/**/Dependencies/**
       - name: Remove runner signing key
         if: always()
         shell: pwsh

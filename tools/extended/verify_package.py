@@ -31,7 +31,8 @@ def main():
                 assert identity['Name'] == 'antdroidx.XBSX2Extended'
                 assert identity['Publisher'] == 'CN=antdroidx.XBSX2Extended'
                 assert identity['Version'] == '0.1.0.1'
-                if identity['ProcessorArchitecture'] != 'x64':
+                if identity.get('ProcessorArchitecture', 'neutral') != 'x64':
+                    assert identity.get('ResourceId'), 'Non-resource application package is not x64'
                     continue
                 x64_count += 1
                 names = package.namelist()
