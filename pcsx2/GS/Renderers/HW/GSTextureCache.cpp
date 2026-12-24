@@ -9220,18 +9220,18 @@ GSTextureCache::HashCacheKey::HashCacheKey()
 GSTextureCache::HashCacheKey GSTextureCache::HashCacheKey::Create(const GIFRegTEX0& TEX0, const GIFRegTEXA& TEXA, const u32* clut, const GSVector2i* lod, SourceRegion region)
 {
 	const GSLocalMemory::psm_t& psm = GSLocalMemory::m_psm[TEX0.PSM];
+	const bool legacy = GSTextureReplacements::UsesLegacyTextureHashing();
 
 	HashCacheKey ret;
-	ret.TEX0.U64 = TEX0.U64 & (GSTextureReplacements::UsesLegacyTextureHashing() ? 0x00000007FFF00000ULL : 0x00000003FFF00000ULL); // PSM, TW, TH
+	ret.TEX0.U64 = TEX0.U64 & (legacy ? 0x00000007FFF00000ULL : 0x00000003FFF00000ULL); // Legacy also retains TCC.
 	ret.TEXA.U64 = (psm.pal == 0 && psm.fmt > 0) ? (TEXA.U64 & 0x000000FF000080FFULL) : 0;
 	ret.CLUTHash = clut ? GSTextureCache::PaletteKeyHash{}({clut, psm.pal}) : 0;
-	ret.region_width = static_cast<u16>(region.GetWidth());
-	ret.region_height = static_cast<u16>(region.GetHeight());
+	ret.region_width = legacy ? 0 : static_cast<u16>(region.GetWidth());
+	ret.region_height = legacy ? 0 : static_cast<u16>(region.GetHeight());
 
 	BlockHashState hash_st;
 	BlockHashReset(hash_st);
 
-	const bool legacy = GSTextureReplacements::UsesLegacyTextureHashing();
 	// base level is always hashed
 	if (legacy)
 		HashTextureLevelLegacy(TEX0, TEXA, hash_st, s_unswizzle_buffer);

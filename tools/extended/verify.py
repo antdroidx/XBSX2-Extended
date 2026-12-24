@@ -64,6 +64,7 @@ def main():
     key = function(tc, 'GSTextureCache::HashCacheKey GSTextureCache::HashCacheKey::Create(')
     assert 'HashTextureLevelLegacy(TEX0, TEXA' in key and 'HashTextureLevelLegacy(MIP_TEX0, TEXA' in key
     assert '0x00000007FFF00000ULL' in key and '0x00000003FFF00000ULL' in key
+    assert 'ret.region_width = legacy ? 0' in key and 'ret.region_height = legacy ? 0' in key
     tr = read('pcsx2/GS/Renderers/HW/GSTextureReplacements.cpp')
     assert 'UsesLegacyTextureHashing() ? hash.TEX0.TCC : 0' in tr
     assert 'UsesLegacyTextureHashing() ? tn.TEX0_TCC : 0' in tr
