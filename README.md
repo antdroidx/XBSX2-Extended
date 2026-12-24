@@ -15,8 +15,10 @@ Physical Xbox gameplay acceptance is pending. A successful build is not a claim
 that NCAA NEXT gameplay, dynasty saves, every texture, or a particular frame rate
 has been verified. See [testing and acceptance](docs/EXTENDED_TESTING.md).
 
-Build artifacts are produced by [Build XBSX2 Extended](../../actions/workflows/build-extended.yml).
-Installable previews, when published, appear in [Releases](../../releases).
+Download [0.1.0-preview.1](../../releases/tag/v0.1.0-preview.1): the installer ZIP
+includes the signed bundle, x64 dependency, setup notes and checksums.
+The [complete build passed](../../actions/runs/51628560736); see the
+[build record](docs/BUILD_RESULTS.md) for validation and limits.
 
 ## What changes
 
