@@ -55,6 +55,11 @@ jobs:
           if (!$env:EXTENDED_PFX) { throw 'Missing XBSX2_EXTENDED_PFX signing secret.' }
           New-Item -ItemType Directory -Force build-signing | Out-Null
           [IO.File]::WriteAllBytes((Join-Path $PWD 'build-signing/extended.pfx'), [Convert]::FromBase64String($env:EXTENDED_PFX))
+          $cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new((Join-Path $PWD 'build-signing/extended.pfx'), '')
+          if ($cert.Subject -ne 'CN=antdroidx.XBSX2Extended' -or $cert.Thumbprint -ne 'FD389BE6C3614B820A4F5D343F59243569007303') {
+            throw 'Signing certificate differs from the retained Extended certificate.'
+          }
+          $cert.Dispose()
       - name: Build Xbox Series X AVX2 package
         if: inputs.dependencies_only != true
         shell: pwsh
