@@ -1,0 +1,24 @@
+{
+  "version": "0.1.0-preview.1",
+  "xbsx2": {
+    "repository": "https://github.com/XboxEmulationHub/XBSX2",
+    "tag": "v2.0.9.2",
+    "commit": "3bcad207ef44f703acf1d20b8482ed02dc23003b",
+    "pcsx2_base": "2.8.2"
+  },
+  "jdhalfrack_reference": {
+    "repository": "https://github.com/JDHalfrack/pcsx2",
+    "branch": "ncaa-next-highmem-fix",
+    "commit": "b0a46924377f444300e72d46459a22ef440f695d",
+    "memory_fix_commit": "b2f0842c3d8f47ed6dfeec0b98d80fbfa5d898ed"
+  },
+  "extended_opacity_reference": {
+    "repository": "https://github.com/antdroidx/ARMSX2-EXTENDED-ANDROID",
+    "commit": "5dca560600b9a52d02e95ef746d92fc1f01eb929"
+  },
+  "sdl_uwp": {
+    "repository": "https://github.com/XboxEmulationHub/SDL3-UWP",
+    "commit": "329eadb4cdbb6207d619b1e4e300afa269d131cf",
+    "archive_sha256": "64c4ecd07ae480cd491b02e042b54ff0d9b3a1e3c627fec6d9d9306ea1e3221f"
+  }
+}

@@ -797,6 +797,7 @@ struct alignas(16) GSHWDrawConfig
 				// ROVs
 				u32 rov_color : 1;
 				PS_ROV_DEPTH rov_depth : 2;
+				u32 legacy_opacity : 1; // Bound legacy replacement colour interpolation
 			};
 
 			struct

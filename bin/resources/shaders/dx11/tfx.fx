@@ -1154,6 +1154,15 @@ void ps_color_clamp_wrap(inout float3 C)
 		C = (float3)((int3)C & (int3)0xF8);
 }
 
+#ifndef PS_LEGACY_OPACITY
+#define PS_LEGACY_OPACITY 0
+#endif
+
+float LegacyOpacityFactor(float factor)
+{
+	return min(factor, 1.0f);
+}
+
 void ps_blend(inout float4 Color, inout float4 As_rgba, float2 pos_xy)
 {
 	float As = As_rgba.a;
@@ -1204,6 +1213,10 @@ void ps_blend(inout float4 Color, inout float4 As_rgba, float2 pos_xy)
 		float3 B = (PS_BLEND_B == 0) ? Cs : ((PS_BLEND_B == 1) ? Cd : (float3)0.0f);
 		float  C = (PS_BLEND_C == 0) ? As : ((PS_BLEND_C == 1) ? Ad : Af);
 		float3 D = (PS_BLEND_D == 0) ? Cs : ((PS_BLEND_D == 1) ? Cd : (float3)0.0f);
+
+		#if PS_LEGACY_OPACITY
+		C = LegacyOpacityFactor(C);
+#endif
 
 		// As/Af clamp alpha for Blend mix
 		// We shouldn't clamp blend mix with blend hw 1 as we want alpha higher

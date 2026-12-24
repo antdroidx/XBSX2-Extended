@@ -1,33 +1,103 @@
-# XBSX2
+# XBSX2 Extended
 
-<p align="center">
-  <img src="bin/resources/icons/AppBanner.svg" alt="XBSX2 App Banner" width="840" />
-</p>
+An Xbox Series X|S PS2 emulator with NCAA NEXT legacy texture compatibility and
+extended-memory support. Built on [XBSX2 2.0.9.2](https://github.com/XboxEmulationHub/XBSX2/releases/tag/v2.0.9.2),
+using [JDHalfrack's high-memory fork](https://github.com/JDHalfrack/pcsx2/tree/ncaa-next-highmem-fix)
+as the NCAA NEXT compatibility reference.
 
-<p align="center">
-  <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/XboxEmulationHub/XBSX2/.github/workflows/windows_build_matrix.yml?style=for-the-badge" />
-  <a href="https://discord.gg/WCmxvvxHqu">
-    <img alt="Discord Server" src="https://img.shields.io/discord/1007582798598647889?style=for-the-badge&amp;color=%235CA8FA&amp;label=Xbox%20Emulation%20Hub&amp;logo=discord&amp;logoColor=white" />
-  </a>
-</p>
+Development, commits, documentation and the initial port are **AI-assisted**.
+This is an independent community fork; report Extended issues here.
 
-XBSX2 is a fork of [PCSX2](https://github.com/PCSX2/), a free and open-source PlayStation 2 (PS2) emulator, adapted for UWP/Xbox environments.
+## Preview status
 
-It emulates PS2 hardware using a combination of MIPS CPU [interpreters](https://en.wikipedia.org/wiki/Interpreter_(computing)), [recompilers](https://en.wikipedia.org/wiki/Dynamic_recompilation), and a [virtual machine](https://en.wikipedia.org/wiki/Virtual_machine) that manages hardware state and system memory.
+Version **0.1.0-preview.1** targets **Xbox Series X|S, x64 AVX2** in Developer Mode.
+Physical Xbox gameplay acceptance is pending. A successful build is not a claim
+that NCAA NEXT gameplay, dynasty saves, every texture, or a particular frame rate
+has been verified. See [testing and acceptance](docs/EXTENDED_TESTING.md).
 
-## System Requirements
+Build artifacts are produced by [Build XBSX2 Extended](../../actions/workflows/build-extended.yml).
+Installable previews, when published, appear in [Releases](../../releases).
 
-- Recommended: Xbox Series S or Xbox Series X
-- Supported with limited compatibility: Xbox One, Xbox One S, and Xbox One X
+## What changes
 
-Please note that a BIOS dump from a legitimately-owned PS2 console is required to use the emulator. For more information, visit [this page](https://pcsx2.net/docs/setup/gather/#how-to-dump-your-ps2-bios)
+- Automatic 128 MB EE RAM and 8 MB IOP RAM for NCAA Football 06 (`SLUS-21214`),
+  with a switch to restore manual RAM selection. Other games retain their normal
+  memory settings. Existing XBSX2 high-memory recompiler handling is preserved.
+- Bounds checking before fastmem faults index RAM code-page tracking, following
+  the high-memory fix's safety requirement.
+- **Auto / Legacy (JD4029) / Current** texture naming. Auto selects the original
+  NCAA texture algorithm for `SLUS-21214`; Current retains XBSX2's naming.
+- Legacy replacement colour interpolation correction for Direct3D 12 and 11,
+  with matching Vulkan/OpenGL shader handling. Texture pixels, sampled alpha,
+  alpha-test values and framebuffer alpha are retained.
+- Coherent cached alpha ranges when asynchronous replacement textures arrive.
+- Separate app identity, protocol and settings storage; installs alongside stock
+  XBSX2. In-game memory-card saves can be copied manually; save states are
+  version-specific and are not guaranteed portable.
 
-## Building
+This is a focused Xbox port. Android GPU drivers, ARM recompilers and the Android
+installer frontend are not part of this application.
 
-Compilation Guide: [Compiling XBSX2](https://wiki.sternserv.xyz/docs/development/compiling-xbsx2-guide)
+## Install and configure
 
-## Credits
+1. Enable Xbox Developer Mode. Download the preview bundle and supplied
+   dependencies from a successful build or release.
+2. In Xbox Device Portal, upload the `.msixbundle`/`.appxbundle` and its x64
+   dependencies. In Dev Home, set **XBSX2 Extended** to application type **Game**.
+3. Launch the app and configure your own PS2 BIOS, game directories and writable
+   save directories. Back up memory cards before copying them from another app.
+4. Add your existing NCAA NEXT ISO. **Settings → Advanced → Enhanced Hardware →
+   Automatic NCAA NEXT RAM** is enabled by default. Fully restart the game after
+   changing memory settings.
+5. For the NEXT texture pack, choose your textures directory under **Graphics →
+   Texture Replacement → Search Directory**. Its layout must be
+   `textures/SLUS-21214/replacements/...`. Enable **Load Textures**, leave the
+   method on **Auto**, use asynchronous loading, and leave precaching off.
+6. Start with **Direct3D 12**, modest resolution, and hardware mipmapping off
+   for legacy NCAA assets. Measure performance on your console before upscaling.
 
-- [PCSX2](https://github.com/PCSX2/pcsx2) - For the base PS2 emulation with great performance
-- [SirMangler](https://github.com/SirMangler) / [TheRhysWyrill](https://github.com/TheRhysWyrill) - For rewriting PCSX2 for UWP
-- [Rockso85](https://github.com/Rockso85) / [redhood1337](https://github.com/redhood1337) / [fffathur](https://github.com/fffathur) - For asset support
+NCAA serial detection cannot distinguish an original game from a patched NEXT
+ISO. For original NCAA Football 06, turn automatic RAM off if stock memory is
+desired. The explicit manual extended-RAM switch remains available for other
+mods. The preview does not create an ISO or download a texture pack.
+
+## Build from source
+
+The `main` branch contains the complete source. Exact upstream references are
+recorded in [SOURCE_LOCK.json](SOURCE_LOCK.json). Licenses and upstream credits
+are retained; see also [the original XBSX2 README](README.upstream.md).
+
+Use Visual Studio 2026 with the v145 C++ toolset, UWP C++ support and Windows SDK
+10.0.26100.0. The workflow builds UWP dependencies, restores NuGet, runs host and
+Direct3D shader regressions, builds the AVX2 application and verifies the package.
+Its dependency cache can be prepared with the `dependencies_only` dispatch input.
+
+Local prerequisites and commands:
+
+```powershell
+# Run from the repository root in a Visual Studio developer shell.
+$env:DEBUG = '0'
+.github\workflows\scripts\uwp\build-dependencies-uwp.bat
+nuget restore PCSX2_qt.sln
+python tools/extended/verify.py
+python tools/extended/verify_shaders.py
+# Supply a private code-signing certificate at build-signing/extended.pfx
+# with subject CN=antdroidx.XBSX2Extended, or override signing properties.
+msbuild PCSX2_qt.sln /m '/p:Configuration=Release AVX2' /p:Platform=x64 /p:PlatformToolset=v145 /p:WINRT_XBOX=1 /p:WindowsTargetPlatformVersion=10.0.26100.0 /t:restore,build /p:RestorePackagesConfig=true
+```
+
+Published builds use a retained signing certificate in an encrypted repository
+secret. Private signing keys are never committed or packaged. Keep the same
+certificate for update compatibility.
+
+## Credits and license
+
+- PCSX2 contributors — emulator core and modern extended-memory implementation.
+- XboxEmulationHub / SternXD and XBSX2 contributors — Xbox UWP port and frontend.
+- SirMangler / TheRhysWyrill — original UWP work.
+- JDHalfrack — NCAA NEXT legacy texture behavior and extended-memory reference.
+- antdroidx and ARMSX2 Extended contributors — compatibility fixes and this port.
+- Original XBSX2 asset contributors and third-party authors retain their credits.
+
+GPL-3.0-or-later, with third-party components under their accompanying licenses.
+No PS2 BIOS, game image, game audio, or NCAA texture pack is included.

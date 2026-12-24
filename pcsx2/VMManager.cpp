@@ -41,6 +41,7 @@
 #include "USB/USB.h"
 #include "Vif_Dynarec.h"
 #include "VMManager.h"
+#include "ExtendedCompatibility.h"
 #include "ps2/BiosTools.h"
 
 #include "common/Console.h"
@@ -662,6 +663,10 @@ void VMManager::LoadCoreSettings(SettingsInterface& si)
 {
 	SettingsLoadWrapper slw(si);
 	EmuConfig.LoadSave(slw);
+	// Apply before memory mapping and EE recompiler allocation. The saved setting
+	// stays editable; disabling automatic NCAA RAM restores the manual choice.
+	EmuConfig.Cpu.ExtraMemory = ExtendedCompatibility::UseExtendedMemory(
+		EmuConfig.Cpu.ExtraMemory, si.GetBoolValue("EmuCore/CPU", "AutoNCAANEXTRAM", true), s_disc_serial);
 	Patch::ApplyPatchSettingOverrides();
 
 	// Achievements hardcore mode disallows setting some configuration options.

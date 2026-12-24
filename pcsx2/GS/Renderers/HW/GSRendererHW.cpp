@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "GS/Renderers/HW/GSRendererHW.h"
+#include "ExtendedCompatibility.h"
 #include "GS/Renderers/HW/GSTextureReplacements.h"
 #include "GS/GSGL.h"
 #include "GS/GSPerfMon.h"
@@ -7023,10 +7024,10 @@ void GSRendererHW::EmulateBlending(int rt_alpha_min, int rt_alpha_max, DATEOptio
 		// If we are doing depth feedback with a second RT we must use SW blending to avoid
 		// mixing dual source blending with multiple render targets.
 		(m_conf.ps.IsFeedbackLoopDepth() && !features.depth_feedback) ||
-		
+
 		// Force SW blending with barriers.
-		GSConfig.UseDebugBlend;
-	
+		GSConfig.UseDebugBlend || m_conf.ps.legacy_opacity;
+
 	if (force_sw_blending)
 	{
 		sw_blending = true;
@@ -9369,6 +9370,17 @@ __ri void GSRendererHW::DrawPrims(GSTextureCache::Target* rt, GSTextureCache::Ta
 	// Initialize to default assumption that we do not use dual source blend.
 	// Other stages may set this to false (enable dual source blend).
 	m_conf.ps.no_color1 = true;
+	// Bound only the interpolation colour factor for conventional legacy assets.
+	// Sampled alpha, alpha testing and framebuffer alpha remain PS2 values.
+	// This Direct3D adaptation needs proper testing on physical Xbox hardware.
+	m_conf.ps.legacy_opacity = ExtendedCompatibility::UseLegacyReplacementOpacity(
+		GSTextureReplacements::UsesLegacyTextureHashing(),
+		tex && tex->m_from_hash_cache && tex->m_from_hash_cache->is_replacement,
+		m_cached_ctx.TEX0.TCC != 0, PRIM->ABE != 0, PRIM->AA1 != 0,
+		m_draw_env->PABE.PABE != 0, !!m_texture_shuffle || m_channel_shuffle,
+		m_draw_env->COLCLAMP.CLAMP != 0,
+		m_context->ALPHA.A, m_context->ALPHA.B, m_context->ALPHA.C, m_context->ALPHA.D);
+
 
 	// Perform alpha test first pass setup here as bending depends on it.
 	EmulateAlphaTest(date_options);

@@ -378,7 +378,8 @@ public:
 		std::array<FastList<Source*>, GS_MAX_PAGES> m_map;
 
 		void Add(Source* s, const GIFRegTEX0& TEX0);
-		void SwapTexture(GSTexture* old_tex, GSTexture* new_tex);
+		void SwapTexture(GSTexture* old_tex, GSTexture* new_tex,
+			const std::pair<u8, u8>& alpha_minmax);
 		void RemoveAll();
 		void RemoveAt(Source* s);
 	};

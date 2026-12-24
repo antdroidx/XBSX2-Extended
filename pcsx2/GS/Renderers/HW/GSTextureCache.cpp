@@ -8315,12 +8315,19 @@ void GSTextureCache::SourceMap::Add(Source* s, const GIFRegTEX0& TEX0)
 	});
 }
 
-void GSTextureCache::SourceMap::SwapTexture(GSTexture* old_tex, GSTexture* new_tex)
+void GSTextureCache::SourceMap::SwapTexture(GSTexture* old_tex, GSTexture* new_tex,
+	const std::pair<u8, u8>& alpha_minmax)
 {
 	for (auto s : m_surfaces)
 	{
 		if (s->m_texture == old_tex)
+		{
 			s->m_texture = new_tex;
+			// The replacement bytes and the range used by alpha-test/blend
+			// optimizations must change together, including already cached sources.
+			s->m_alpha_minmax = alpha_minmax;
+			s->m_valid_alpha_minmax = true;
+		}
 	}
 }
 
@@ -8659,7 +8666,7 @@ void GSTextureCache::InjectHashCacheTexture(const HashCacheKey& key, GSTexture* 
 		m_hash_cache_replacement_memory_usage -= it->second.texture->GetMemUsage();
 
 	it->second.is_replacement = true;
-	m_src.SwapTexture(it->second.texture, tex);
+	m_src.SwapTexture(it->second.texture, tex, alpha_minmax);
 	g_gs_device->Recycle(it->second.texture);
 	it->second.texture = tex;
 }
@@ -8943,6 +8950,10 @@ void GSTextureCache::SourceRegion::AdjustTEX0(GIFRegTEX0* TEX0) const
 
 GSTextureCache::SourceRegion GSTextureCache::SourceRegion::Create(GIFRegTEX0 TEX0, GIFRegCLAMP CLAMP)
 {
+	// Legacy replacement keys describe the complete texture.
+	if (GSTextureReplacements::UsesLegacyTextureHashing())
+		return {};
+
 	SourceRegion region = {};
 
 	if (CLAMP.WMS == CLAMP_REGION_CLAMP && CLAMP.MAXU >= CLAMP.MINU)
@@ -9011,6 +9022,68 @@ __fi static void BlockHashAccumulate(BlockHashState& st, const u8* bp, u32 size)
 __fi static GSTextureCache::HashType FinishBlockHash(BlockHashState& st)
 {
 	return GSXXH3_64bits_digest(&st);
+}
+
+static void HashTextureLevelLegacy(const GIFRegTEX0& TEX0, const GIFRegTEXA& TEXA, BlockHashState& hash_st, u8* temp)
+{
+	const GSLocalMemory::psm_t& psm = GSLocalMemory::m_psm[TEX0.PSM];
+	const GSVector2i& bs = psm.bs;
+	const int tw = 1 << TEX0.TW;
+	const int th = 1 << TEX0.TH;
+
+	// From GSLocalMemory foreachBlock(), used for reading textures.
+	// We want to hash the exact same blocks here.
+	const GSVector4i rect(0, 0, tw, th);
+	const GSVector4i block_rect(rect.ralign<Align_Outside>(bs));
+	GSLocalMemory& mem = g_gs_renderer->m_mem;
+	const GSOffset off = mem.GetOffset(TEX0.TBP0, TEX0.TBW, TEX0.PSM);
+
+	// For textures which are smaller than the block size, we expand and then hash.
+	// This is because otherwise we get the padding bytes, which can be random junk.
+	// We also expand formats where the bits contributing to the texture do not cover
+	// all the 32 bits, as otherwise we'll get differing hash values if game overlap
+	// the texture data with other textures/framebuffers/etc (which is common).
+	// Even though you might think this would be slower than just hashing for the hash
+	// cache, it actually ends up faster (unswizzling is faster than hashing).
+	if (tw < bs.x || th < bs.y || psm.fmsk != 0xFFFFFFFFu)
+	{
+		// Expand texture indices. Align to 32 bytes for AVX2.
+		const u32 pitch = Common::AlignUpPow2(static_cast<u32>(block_rect.z), 32);
+		const u32 row_size = static_cast<u32>(tw);
+		const GSLocalMemory::readTexture rtx = psm.rtxP;
+
+		// Use temp buffer for expanding, since we may not need to update.
+		rtx(mem, off, block_rect, temp, pitch, TEXA);
+
+		// Hash the expanded texture.
+		u8* ptr = temp;
+		if (pitch == row_size)
+		{
+			BlockHashAccumulate(hash_st, ptr, pitch * static_cast<u32>(th));
+		}
+		else
+		{
+			for (int y = 0; y < th; y++, ptr += pitch)
+				BlockHashAccumulate(hash_st, ptr, row_size);
+		}
+	}
+	else
+	{
+		BlockHashReset(hash_st);
+
+		GSOffset::BNHelper bn = off.bnMulti(block_rect.left, block_rect.top);
+		const int right = block_rect.right >> off.blockShiftX();
+		const int bottom = block_rect.bottom >> off.blockShiftY();
+		const int xAdd = (1 << off.blockShiftX()) * (psm.bpp / 8);
+
+		for (; bn.blkY() < bottom; bn.nextBlockY())
+		{
+			for (int x = 0; bn.blkX() < right; bn.nextBlockX(), x += xAdd)
+			{
+				BlockHashAccumulate(hash_st, mem.BlockPtr(bn.value()));
+			}
+		}
+	}
 }
 
 static void HashTextureLevel(const GIFRegTEX0& TEX0, const GIFRegTEXA& TEXA, GSTextureCache::SourceRegion region, BlockHashState& hash_st, u8* temp)
@@ -9149,7 +9222,7 @@ GSTextureCache::HashCacheKey GSTextureCache::HashCacheKey::Create(const GIFRegTE
 	const GSLocalMemory::psm_t& psm = GSLocalMemory::m_psm[TEX0.PSM];
 
 	HashCacheKey ret;
-	ret.TEX0.U64 = TEX0.U64 & 0x00000003FFF00000ULL; // PSM, TW, TH
+	ret.TEX0.U64 = TEX0.U64 & (GSTextureReplacements::UsesLegacyTextureHashing() ? 0x00000007FFF00000ULL : 0x00000003FFF00000ULL); // PSM, TW, TH
 	ret.TEXA.U64 = (psm.pal == 0 && psm.fmt > 0) ? (TEXA.U64 & 0x000000FF000080FFULL) : 0;
 	ret.CLUTHash = clut ? GSTextureCache::PaletteKeyHash{}({clut, psm.pal}) : 0;
 	ret.region_width = static_cast<u16>(region.GetWidth());
@@ -9158,8 +9231,12 @@ GSTextureCache::HashCacheKey GSTextureCache::HashCacheKey::Create(const GIFRegTE
 	BlockHashState hash_st;
 	BlockHashReset(hash_st);
 
+	const bool legacy = GSTextureReplacements::UsesLegacyTextureHashing();
 	// base level is always hashed
-	HashTextureLevel(TEX0, TEXA, region, hash_st, s_unswizzle_buffer);
+	if (legacy)
+		HashTextureLevelLegacy(TEX0, TEXA, hash_st, s_unswizzle_buffer);
+	else
+		HashTextureLevel(TEX0, TEXA, region, hash_st, s_unswizzle_buffer);
 
 	if (lod)
 	{
@@ -9169,7 +9246,10 @@ GSTextureCache::HashCacheKey GSTextureCache::HashCacheKey::Create(const GIFRegTE
 		for (int i = 1; i < nmips; i++)
 		{
 			const GIFRegTEX0 MIP_TEX0{g_gs_renderer->GetTex0Layer(basemip + i)};
-			HashTextureLevel(MIP_TEX0, TEXA, region.AdjustForMipmap(i), hash_st, s_unswizzle_buffer);
+			if (legacy)
+				HashTextureLevelLegacy(MIP_TEX0, TEXA, hash_st, s_unswizzle_buffer);
+			else
+				HashTextureLevel(MIP_TEX0, TEXA, region.AdjustForMipmap(i), hash_st, s_unswizzle_buffer);
 		}
 	}
 

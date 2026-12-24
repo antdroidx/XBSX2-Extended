@@ -29,6 +29,7 @@ namespace GSTextureReplacements
 		std::vector<MipData> mips;
 	};
 
+	bool UsesLegacyTextureHashing();
 	void Initialize();
 	void GameChanged();
 	void ReloadReplacementMap();

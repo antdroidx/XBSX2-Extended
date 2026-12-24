@@ -1473,6 +1473,9 @@
     <ClInclude Include="Common.h">
       <Filter>System\Include</Filter>
     </ClInclude>
+    <ClInclude Include="ExtendedCompatibility.h">
+      <Filter>System\Include</Filter>
+    </ClInclude>
     <ClInclude Include="Config.h">
       <Filter>System\Include</Filter>
     </ClInclude>

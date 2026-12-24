@@ -16,6 +16,7 @@
 #include "GS/GSExtra.h"
 #include "GS/GSLocalMemory.h"
 #include "GS/Renderers/HW/GSTextureReplacements.h"
+#include "ExtendedCompatibility.h"
 #include "VMManager.h"
 
 #if defined(WINRT_XBOX)
@@ -59,7 +60,7 @@ namespace
 				u32 TEX0_PSM : 6;
 				u32 TEX0_TW : 4;
 				u32 TEX0_TH : 4;
-				u32 unused0 : 1; // was TCC
+				u32 TEX0_TCC : 1; // JDHalfrack legacy texture key
 				u32 TEXA_TA0 : 8;
 				u32 TEXA_AEM : 1;
 				u32 TEXA_TA1 : 8;
@@ -80,7 +81,8 @@ namespace
 		__fi void RemoveUnusedBits()
 		{
 			// Remove bits which were previously present, but no longer used.
-			unused0 = 0;
+			if (!GSTextureReplacements::UsesLegacyTextureHashing())
+				TEX0_TCC = 0;
 		}
 	};
 	static_assert(sizeof(TextureName) == 32, "ReplacementTextureName is expected size");
@@ -162,6 +164,7 @@ TextureName GSTextureReplacements::CreateTextureName(const GSTextureCache::HashC
 	name.TEX0_PSM = hash.TEX0.PSM;
 	name.TEX0_TW = hash.TEX0.TW;
 	name.TEX0_TH = hash.TEX0.TH;
+	name.TEX0_TCC = UsesLegacyTextureHashing() ? hash.TEX0.TCC : 0;
 	name.TEXA_TA0 = hash.TEXA.TA0;
 	name.TEXA_AEM = hash.TEXA.AEM;
 	name.TEXA_TA1 = hash.TEXA.TA1;
@@ -180,6 +183,7 @@ GSTextureCache::HashCacheKey GSTextureReplacements::HashCacheKeyFromTextureName(
 	key.TEX0.PSM = tn.TEX0_PSM;
 	key.TEX0.TW = tn.TEX0_TW;
 	key.TEX0.TH = tn.TEX0_TH;
+	key.TEX0.TCC = UsesLegacyTextureHashing() ? tn.TEX0_TCC : 0;
 	if (psm_s.pal == 0 && psm_s.fmt > 0)
 	{
 		key.TEXA.TA0 = tn.TEXA_TA0;
@@ -343,6 +347,11 @@ std::string GSTextureReplacements::GetDumpFilename(const TextureName& name, u32 
 	return ret;
 }
 
+bool GSTextureReplacements::UsesLegacyTextureHashing()
+{
+	return ExtendedCompatibility::UsesLegacyTextureHashing(GSConfig.TextureReplacementMethod, s_current_serial);
+}
+
 void GSTextureReplacements::Initialize()
 {
 	s_current_serial = VMManager::GetDiscSerial();
@@ -359,6 +368,9 @@ void GSTextureReplacements::GameChanged()
 	if (s_current_serial == new_serial)
 		return;
 
+	// Finish old jobs before changing the key format used by the worker.
+	SyncWorkerThread();
+	g_texture_cache->RemoveAll(true, false, true);
 	s_current_serial = std::move(new_serial);
 	ReloadReplacementMap();
 	ClearDumpedTextureList();

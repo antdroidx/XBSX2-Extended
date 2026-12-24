@@ -1374,7 +1374,7 @@ void FullscreenUI::DrawLandingTemplate(ImVec2* menu_pos, ImVec2* menu_size)
 			dl->AddImage(reinterpret_cast<ImTextureID>(GetCachedTexture("icons/AppIconLarge.png")->GetNativeHandle()),
 				logo_pos, logo_pos + logo_size);
 			const ImVec2 branding_pos(logo_pos.x + logo_size.x + LayoutScale(LAYOUT_MENU_BUTTON_X_PADDING), logo_pos.y);
-			ImGuiFullscreen::AddTextWithShadow(dl, heading_font, branding_pos, ImGui::GetColorU32(ImGuiCol_Text), "XBSX2");
+			ImGuiFullscreen::AddTextWithShadow(dl, heading_font, branding_pos, ImGui::GetColorU32(ImGuiCol_Text), "XBSX2 Extended");
 		}
 
 		// draw time
@@ -1474,7 +1474,7 @@ void FullscreenUI::DrawLandingWindow()
 			s_current_main_window = MainWindowType::Exit;
 			QueueResetFocus(FocusResetType::WindowChanged);
 		}
-		const char* info_text = FSUI_CSTR("XBSX2 is an unofficial fork of PCSX2. Please do not go to the PCSX2 Discord or GitHub for any help with XBSX2 related issues.");
+		const char* info_text = FSUI_CSTR("XBSX2 Extended is an unofficial fork of PCSX2. Please do not go to the PCSX2 Discord or GitHub for any help with XBSX2 Extended related issues.");
 		const float left_margin = LayoutScale(10.0f);
 		const float bottom_margin = LayoutScale(10.0f);
 		const float y_pos = ImGui::GetWindowSize().y - ImGui::GetTextLineHeightWithSpacing() - bottom_margin;
@@ -1614,7 +1614,7 @@ void FullscreenUI::DrawExitWindow()
 			QueueResetFocus(FocusResetType::WindowChanged);
 		}
 
-		if (HorizontalMenuSvgItem("fullscreenui/exit.svg", FSUI_CSTR("Exit XBSX2"),
+		if (HorizontalMenuSvgItem("fullscreenui/exit.svg", FSUI_CSTR("Exit XBSX2 Extended"),
 				FSUI_CSTR("Completely exits the application, returning you to Dev Home.")))
 		{
 			DoRequestExit();
@@ -3522,13 +3522,13 @@ void FullscreenUI::DrawAboutWindow()
 {
 	ImGui::SetNextWindowSize(LayoutScale(1000.0f, 600.0f));
 	ImGui::SetNextWindowPos(ImGui::GetIO().DisplaySize * 0.5f, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-	ImGui::OpenPopup(FSUI_CSTR("About XBSX2"));
+	ImGui::OpenPopup(FSUI_CSTR("About XBSX2 Extended"));
 
 	ImGui::PushFont(g_large_font.first, g_large_font.second);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, LayoutScale(ImGuiFullscreen::LAYOUT_WINDOW_ROUNDING));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, LayoutScale(30.0f, 30.0f));
 
-	if (ImGui::BeginPopupModal(FSUI_CSTR("About XBSX2"), &s_about_window_open, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize))
+	if (ImGui::BeginPopupModal(FSUI_CSTR("About XBSX2 Extended"), &s_about_window_open, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize))
 	{
 		const ImVec2 image_size = LayoutScale(500.0f, 76.0f);
 		const ImRect image_bb(ImGui::GetCursorScreenPos(), ImGui::GetCursorScreenPos() + ImVec2(ImGui::GetCurrentWindow()->WorkRect.GetWidth(), image_size.y));
@@ -3555,7 +3555,7 @@ void FullscreenUI::DrawAboutWindow()
 		const float indent = LayoutScale(12.0f);
 		ImGui::SetCursorPosY(ImGui::GetCursorPosY() + indent);
 		ImGui::TextWrapped("%s", FSUI_CSTR(
-									 "XBSX2 is a free and open-source PlayStation 2 (PS2) emulator. Its purpose is to emulate the PS2's hardware, using a "
+									 "XBSX2 Extended is a free and open-source PlayStation 2 (PS2) emulator. Its purpose is to emulate the PS2's hardware, using a "
 									 "combination of MIPS CPU Interpreters, Recompilers and a Virtual Machine which manages hardware states and PS2 system memory. "
 									 "This allows you to play PS2 games on your PC, with many additional features and benefits."));
 		ImGui::NewLine();
@@ -3567,6 +3567,9 @@ void FullscreenUI::DrawAboutWindow()
 		ImGui::NewLine();
 
 		ImGui::TextWrapped("Credits:");
+		ImGui::BulletText("XboxEmulationHub / SternXD - Xbox platform support");
+		ImGui::BulletText("JDHalfrack - NCAA NEXT legacy textures and high-memory reference");
+		ImGui::BulletText("antdroidx / ARMSX2 Extended contributors - Extended compatibility port (AI-assisted)");
 		ImGui::BulletText("%s", FSUI_CSTR("PCSX2 - For the base PS2 emulation with great performance"));
 		ImGui::BulletText("%s", FSUI_CSTR("SirMangler / TheRhysWyrill - For rewriting PCSX2 for UWP"));
 		ImGui::BulletText("%s", FSUI_CSTR("Rockso85 / redhood1337 / fffathur - For asset support"));
@@ -3580,7 +3583,7 @@ void FullscreenUI::DrawAboutWindow()
 		if (ActiveButton(ICON_FA_PERSON_BOOTH "Discord", false))
 			ExitFullscreenAndOpenURL(XBOXEMULATIONHUB_DISCORD_URL);
 
-		if (ActiveButton(ICON_FA_BUG "XBSX2 GitHub Repository", false))
+		if (ActiveButton(ICON_FA_BUG "XBSX2 Extended GitHub Repository", false))
 			ExitFullscreenAndOpenURL(XBSX2_GITHUB_URL);
 
 		if (ActiveButton(FSUI_ICONSTR(ICON_FA_NEWSPAPER, "License"), false))
@@ -3798,7 +3801,7 @@ void FullscreenUI::DrawCoverDownloaderWindow()
 		BeginMenuButtons();
 		ResetFocusHere();
 
-		ImGui::TextWrapped("%s", FSUI_CSTR("XBSX2 can automatically download covers for games which do not currently have a cover set. We do not host any cover images, the user must provide their own source for images."));
+		ImGui::TextWrapped("%s", FSUI_CSTR("XBSX2 Extended can automatically download covers for games which do not currently have a cover set. We do not host any cover images, the user must provide their own source for images."));
 		ImGui::SetCursorPosY(ImGui::GetCursorPosY() + LayoutScale(8.0f));
 		ImGui::TextWrapped("%s", FSUI_CSTR("Enter one or more cover image URL templates below. Variables such as ${serial} and ${title} are supported. See the Qt Cover Downloader for more information."));
 
@@ -4162,7 +4165,7 @@ TRANSLATE_NOOP("FullscreenUI", "Settings");
 TRANSLATE_NOOP("FullscreenUI", "Changes settings for the application.");
 TRANSLATE_NOOP("FullscreenUI", "Exit");
 TRANSLATE_NOOP("FullscreenUI", "Exit the application and return to Dev Home.");
-TRANSLATE_NOOP("FullscreenUI", "XBSX2 is an unofficial fork of PCSX2. Please do not go to the PCSX2 Discord or GitHub for any help with XBSX2 related issues.");
+TRANSLATE_NOOP("FullscreenUI", "XBSX2 Extended is an unofficial fork of PCSX2. Please do not go to the PCSX2 Discord or GitHub for any help with XBSX2 Extended related issues.");
 TRANSLATE_NOOP("FullscreenUI", "Start File");
 TRANSLATE_NOOP("FullscreenUI", "Launch a game by selecting a file/disc image.");
 TRANSLATE_NOOP("FullscreenUI", "Start Disc");
@@ -4171,7 +4174,7 @@ TRANSLATE_NOOP("FullscreenUI", "Start BIOS");
 TRANSLATE_NOOP("FullscreenUI", "Start the console without any disc inserted.");
 TRANSLATE_NOOP("FullscreenUI", "Back");
 TRANSLATE_NOOP("FullscreenUI", "Return to the previous menu.");
-TRANSLATE_NOOP("FullscreenUI", "Exit XBSX2");
+TRANSLATE_NOOP("FullscreenUI", "Exit XBSX2 Extended");
 TRANSLATE_NOOP("FullscreenUI", "Completely exits the application, returning you to Dev Home.");
 TRANSLATE_NOOP("FullscreenUI", "Desktop Mode");
 TRANSLATE_NOOP("FullscreenUI", "Exits Big Picture mode, returning to the desktop interface.");
@@ -4195,8 +4198,8 @@ TRANSLATE_NOOP("FullscreenUI", "Shows Titles for Games when in Game Grid View Mo
 TRANSLATE_NOOP("FullscreenUI", "Operations");
 TRANSLATE_NOOP("FullscreenUI", "Identifies any new files added to the game directories.");
 TRANSLATE_NOOP("FullscreenUI", "Forces a full rescan of all games previously identified.");
-TRANSLATE_NOOP("FullscreenUI", "About XBSX2");
-TRANSLATE_NOOP("FullscreenUI", "XBSX2 is a free and open-source PlayStation 2 (PS2) emulator. Its purpose is to emulate the PS2's hardware, using a combination of MIPS CPU Interpreters, Recompilers and a Virtual Machine which manages hardware states and PS2 system memory. This allows you to play PS2 games on your PC, with many additional features and benefits.");
+TRANSLATE_NOOP("FullscreenUI", "About XBSX2 Extended");
+TRANSLATE_NOOP("FullscreenUI", "XBSX2 Extended is a free and open-source PlayStation 2 (PS2) emulator. Its purpose is to emulate the PS2's hardware, using a combination of MIPS CPU Interpreters, Recompilers and a Virtual Machine which manages hardware states and PS2 system memory. This allows you to play PS2 games on your PC, with many additional features and benefits.");
 TRANSLATE_NOOP("FullscreenUI", "PlayStation 2 and PS2 are registered trademarks of Sony Interactive Entertainment. This application is not affiliated in any way with Sony Interactive Entertainment.");
 TRANSLATE_NOOP("FullscreenUI", "PCSX2 - For the base PS2 emulation with great performance");
 TRANSLATE_NOOP("FullscreenUI", "SirMangler / TheRhysWyrill - For rewriting PCSX2 for UWP");

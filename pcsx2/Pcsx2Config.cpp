@@ -901,6 +901,7 @@ bool Pcsx2Config::GSOptions::OptionsAreEqual(const GSOptions& right) const
 		OpEqu(VideoCaptureHeight) &&
 		OpEqu(AudioCaptureBitrate) &&
 
+		OpEqu(TextureReplacementMethod) &&
 		OpEqu(Adapter) &&
 
 		OpEqu(HWDumpDirectory) &&
@@ -915,17 +916,18 @@ bool Pcsx2Config::GSOptions::operator!=(const GSOptions& right) const
 bool Pcsx2Config::GSOptions::RestartOptionsAreEqual(const GSOptions& right) const
 {
 	return OpEqu(Renderer) &&
-		   OpEqu(Adapter) &&
-		   OpEqu(UseDebugDevice) &&
-		   OpEqu(UseBlitSwapChain) &&
-		   OpEqu(DisableShaderCache) &&
-		   OpEqu(DisableFramebufferFetch) &&
-		   OpEqu(DisableVertexShaderExpand) &&
-		   OpEqu(DisablePrimitiveID) &&
-		   OpEqu(OverrideTextureBarriers) &&
-		   OpEqu(DepthFeedbackMode) &&
-		   OpEqu(HWAA1) &&
-		   OpEqu(ExclusiveFullscreenControl);
+	       OpEqu(TextureReplacementMethod) &&
+	       OpEqu(Adapter) &&
+	       OpEqu(UseDebugDevice) &&
+	       OpEqu(UseBlitSwapChain) &&
+	       OpEqu(DisableShaderCache) &&
+	       OpEqu(DisableFramebufferFetch) &&
+	       OpEqu(DisableVertexShaderExpand) &&
+	       OpEqu(DisablePrimitiveID) &&
+	       OpEqu(OverrideTextureBarriers) &&
+	       OpEqu(DepthFeedbackMode) &&
+	       OpEqu(HWAA1) &&
+	       OpEqu(ExclusiveFullscreenControl);
 }
 
 void Pcsx2Config::GSOptions::LoadSave(SettingsWrapper& wrap)
@@ -1034,6 +1036,8 @@ void Pcsx2Config::GSOptions::LoadSave(SettingsWrapper& wrap)
 	SettingsWrapBitBool(DumpTexturesWithFMVActive);
 	SettingsWrapBitBool(DumpDirectTextures);
 	SettingsWrapBitBool(DumpPaletteTextures);
+	SettingsWrapEntry(TextureReplacementMethod);
+	TextureReplacementMethod = std::clamp(TextureReplacementMethod, 0, 2);
 	SettingsWrapBitBool(LoadTextureReplacements);
 	SettingsWrapBitBool(LoadTextureReplacementsAsync);
 	SettingsWrapBitBool(PrecacheTextureReplacements);

@@ -1,0 +1,83 @@
+#include "pcsx2/ExtendedCompatibility.h"
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+using u8 = std::uint8_t;
+struct GSTexture { int id; };
+struct Source
+{
+	GSTexture* m_texture;
+	std::pair<u8, u8> m_alpha_minmax;
+	bool m_valid_alpha_minmax;
+};
+struct SourceMap
+{
+	std::vector<Source*> m_surfaces;
+	void SwapTexture(GSTexture*, GSTexture*, const std::pair<u8, u8>&);
+};
+// SWAP
+// SHADER_FACTOR
+
+int main()
+{
+	using namespace ExtendedCompatibility;
+	for (const auto serial : {"", "OTHER", "SLUS-21214"})
+	{
+		assert(UsesLegacyTextureHashing(0, serial) == (serial == std::string_view("SLUS-21214")));
+		assert(UsesLegacyTextureHashing(1, serial));
+		assert(!UsesLegacyTextureHashing(2, serial));
+		for (const bool configured : {false, true})
+			for (const bool automatic : {false, true})
+				assert(UseExtendedMemory(configured, automatic, serial) ==
+					(configured || (automatic && serial == std::string_view("SLUS-21214"))));
+	}
+	for (const std::size_t limit : {32u << 20, 128u << 20})
+	{
+		assert(IsRAMOffset(0, limit));
+		assert(IsRAMOffset(limit - 1, limit));
+		assert(!IsRAMOffset(limit, limit));
+		assert(!IsRAMOffset(limit + 4096, limit));
+		assert(!IsRAMOffset(UINTPTR_MAX, limit)); // pointer below EE RAM wraps
+		assert(IsRAMOffset(0x02000000, limit) == (limit == (128u << 20)));
+		assert(IsRAMOffset(0x07fff000, limit) == (limit == (128u << 20)));
+		assert(!IsRAMOffset(0x08000000, limit));
+	}
+	for (unsigned flags = 0; flags < 256; flags++)
+		for (unsigned a = 0; a < 3; a++)
+			for (unsigned b = 0; b < 3; b++)
+				for (unsigned c = 0; c < 3; c++)
+					for (unsigned d = 0; d < 3; d++)
+					{
+						const bool expected = flags == 143 && a == 0 && b == 1 && c == 0 && d == 1;
+						assert(UseLegacyReplacementOpacity(flags & 1, flags & 2, flags & 4,
+							flags & 8, flags & 16, flags & 32, flags & 64, flags & 128, a, b, c, d) == expected);
+					}
+	for (unsigned alpha = 0; alpha < 256; alpha++)
+	{
+		const float factor = LegacyOpacityFactor(static_cast<float>(alpha) / 128.0f);
+		assert(factor >= 0.0f && factor <= 1.0f);
+		assert(factor == std::min(static_cast<float>(alpha) / 128.0f, 1.0f));
+		for (const float bg : {0.0f, 31.0f, 128.0f, 255.0f})
+		{
+			const float color = (180.0f - bg) * factor + bg;
+			assert(color >= std::min(180.0f, bg) && color <= std::max(180.0f, bg));
+			if (alpha >= 128) assert(color == 180.0f);
+		}
+	}
+	GSTexture old_tex{1}, replacement{2}, other{3};
+	Source first{&old_tex, {u8{0}, u8{128}}, false}, second{&old_tex, {u8{4}, u8{8}}, true}, untouched{&other, {u8{10}, u8{20}}, false};
+	SourceMap sources{{&first, &second, &untouched}};
+	sources.SwapTexture(&old_tex, &replacement, {u8{64}, u8{255}});
+	for (auto* s : {&first, &second})
+	{
+		assert(s->m_texture == &replacement);
+		assert((s->m_alpha_minmax == std::pair<u8, u8>{u8{64}, u8{255}}));
+		assert(s->m_valid_alpha_minmax);
+	}
+	assert(untouched.m_texture == &other && !untouched.m_valid_alpha_minmax);
+	assert((untouched.m_alpha_minmax == std::pair<u8, u8>{u8{10}, u8{20}}));
+}

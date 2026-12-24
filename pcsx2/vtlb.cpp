@@ -18,6 +18,7 @@
 
 #include "Common.h"
 #include "vtlb.h"
+#include "ExtendedCompatibility.h"
 #include "COP0.h"
 #include "Cache.h"
 #include "IopMem.h"
@@ -1507,7 +1508,10 @@ PageFaultHandler::HandlerResult PageFaultHandler::HandlePageFault(void* exceptio
 
 		uptr ptr = (uptr)PSM(vaddr);
 		uptr offset = (ptr - (uptr)eeMem->Main);
-		if (ptr && m_PageProtectInfo[offset >> __pageshift].Mode == ProtMode_Write)
+		// PSM can also point into ROM, scratchpad, or the zero buffers. Never index
+		// RAM code-page metadata until the translated pointer is inside exposed RAM.
+		if (ptr && ExtendedCompatibility::IsRAMOffset(offset, Ps2MemSize::ExposedRam) &&
+			m_PageProtectInfo[offset >> __pageshift].Mode == ProtMode_Write)
 		{
 			// fprintf(stderr, "Not backpatching code write at %08X\n", vaddr);
 			mmap_ClearCpuBlock(offset);

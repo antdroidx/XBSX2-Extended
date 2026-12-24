@@ -38,7 +38,11 @@ jobs:
         run: .github\workflows\scripts\uwp\build-dependencies-uwp.bat
       - name: Verify Extended source and regression tests
         if: inputs.dependencies_only != true
-        run: python tools/extended/verify.py
+        run: |
+          python tools/extended/verify.py
+          if ($LASTEXITCODE -ne 0) { throw 'Source regression failed.' }
+          python tools/extended/verify_shaders.py
+          if ($LASTEXITCODE -ne 0) { throw 'Direct3D shader regression failed.' }
       - name: Restore NuGet packages
         if: inputs.dependencies_only != true
         run: nuget restore PCSX2_qt.sln
