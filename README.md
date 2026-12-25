@@ -10,14 +10,19 @@ This is an independent community fork; report Extended issues here.
 
 ## Preview status
 
-Version **0.1.0-preview.1** targets **Xbox Series X|S, x64 AVX2** in Developer Mode.
+Version **0.1.0-preview.2** targets **Xbox Series X|S, x64 AVX2** in Developer Mode.
 Physical Xbox gameplay acceptance is pending. A successful build is not a claim
 that NCAA NEXT gameplay, dynasty saves, every texture, or a particular frame rate
 has been verified. See [testing and acceptance](docs/EXTENDED_TESTING.md).
 
-Download [0.1.0-preview.1](../../releases/tag/v0.1.0-preview.1): the installer ZIP
+**Known report:** NEXT 27 can fail at boot with an invalid jump to `0xffffffff`.
+Replacement ISO, manual extended RAM and fastmem-off tests did not resolve the
+report. Preview 2 adds an expanded error screen and startup logging; it is a
+diagnostic update, not a confirmed fix. See [investigation notes](docs/NEXT27_BOOT_REPORT.md).
+
+Download [0.1.0-preview.2](../../releases/tag/v0.1.0-preview.2): the installer ZIP
 includes the signed bundle, x64 dependency, setup notes and checksums.
-The [complete build passed](../../actions/runs/51628560736); see the
+The [complete diagnostic build passed](../../actions/runs/51691330931); see the
 [build record](docs/BUILD_RESULTS.md) for validation and limits.
 
 ## What changes

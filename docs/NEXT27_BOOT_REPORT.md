@@ -13,6 +13,15 @@ build and host tests were not gameplay acceptance.
 
 This revision adds evidence collection; **it is not a confirmed crash fix**.
 
+The [full diagnostic UWP build](https://github.com/antdroidx/XBSX2-Extended/actions/runs/51691330931)
+passed for source `3081e3ccd462558de7d54de3c6883fdaaaabcae7`.
+The downloaded bundle passed independent package inspection. The production
+error reporter was exercised locally with both unmapped and unaligned faults,
+32/128 MB modes, and fastmem on/off. Run
+`python tools/extended/verify_crash_diagnostics.py` from the repository root.
+These are host/build checks; the new screen's physical Xbox layout and the
+underlying crash remain unverified.
+
 - The invalid-jump screen and log identify the failing compiled block, target,
   active EE/IOP memory sizes, fastmem state, disc serial/CRC, and app version.
 - The unmapped-dispatch error explicitly reports an unavailable block address
