@@ -542,15 +542,17 @@ static void recError(u32 error, u32 compiled_block)
 	// Register state can still be cached on the unaligned branch path. Capture
 	// only the target already written to cpuRegs.pc and the emitted block address.
 	// Diagnostic only; this does not recover execution or change RAM mappings.
-	const std::string diagnostics = fmt::format(
-		"{} (PC: 0x{:08x})\n\nCompiled block: 0x{:08x} (0 = unavailable)\n"
-		"EE RAM: {} MB / IOP RAM: {} MB\nFast memory: {}\n"
-		"Disc: {} / CRC: {:08x}\nXBSX2 Extended {}\n\nPlease send this screen and emulog.txt.",
-		error == 0 ? "Jump to unmapped recLUT page" : "Jump to unaligned address", cpuRegs.pc,
-		compiled_block, Ps2MemSize::ExposedRam >> 20, Ps2MemSize::ExposedIopRam >> 20,
-		CHECK_FASTMEM ? "On" : "Off", VMManager::GetDiscSerial(), VMManager::GetDiscCRC(), BuildVersion::AppVersion);
-	Console.Error("%s", diagnostics.c_str());
-	Host::ReportErrorAsync("R5900 Exception", diagnostics);
+	{
+		const std::string diagnostics = fmt::format(
+			"{} (PC: 0x{:08x})\n\nCompiled block: 0x{:08x} (0 = unavailable)\n"
+			"EE RAM: {} MB / IOP RAM: {} MB\nFast memory: {}\n"
+			"Disc: {} / CRC: {:08x}\nXBSX2 Extended {}\n\nPlease send this screen and emulog.txt.",
+			error == 0 ? "Jump to unmapped recLUT page" : "Jump to unaligned address", cpuRegs.pc,
+			compiled_block, Ps2MemSize::ExposedRam >> 20, Ps2MemSize::ExposedIopRam >> 20,
+			CHECK_FASTMEM ? "On" : "Off", VMManager::GetDiscSerial(), VMManager::GetDiscCRC(), BuildVersion::AppVersion);
+		Console.Error("%s", diagnostics.c_str());
+		Host::ReportErrorAsync("R5900 Exception", diagnostics);
+	} // Release the message before recExitExecution's non-local exit.
 
 	VMManager::SetPaused(true);
 	recExitExecution();
