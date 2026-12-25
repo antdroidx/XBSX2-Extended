@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "Common.h"
+#include "BuildVersion.h"
 #include "CDVD/CDVD.h"
 #include "DebugTools/Breakpoints.h"
 #include "Elfheader.h"
@@ -385,7 +386,7 @@ void recCall(void (*func)())
 static void recRecompile(const u32 startpc);
 static void dyna_block_discard(u32 start, u32 sz);
 static void dyna_page_reset(u32 start, u32 sz);
-static void recError(u32 error);
+static void recError(u32 error, u32 compiled_block);
 
 static const void* DispatcherEvent = nullptr;
 static const void* DispatcherReg = nullptr;
@@ -508,7 +509,7 @@ static const void* _DynGen_DispatchPageReset()
 static const void* _DynGen_UnmappedRecLUTPage()
 {
 	u8* retval = xGetPtr();
-	xFastCall((const void*)recError, 0);
+	xFastCall((const void*)recError, 0, 0);
 	return retval;
 }
 
@@ -536,17 +537,20 @@ static void _DynGen_Dispatchers()
 //////////////////////////////////////////////////////////////////////////////////////////
 //
 
-static void recError(u32 error)
+static void recError(u32 error, u32 compiled_block)
 {
-	switch (error)
-	{
-		case 0:
-			Host::ReportErrorAsync("R5900 Exception", fmt::format("Jump to unmapped recLUT page (PC: 0x{:08x})", cpuRegs.pc));
-			break;
-		case 1:
-			Host::ReportErrorAsync("R5900 Exception", fmt::format("Jump to unaligned address (PC: 0x{:08x})", cpuRegs.pc));
-			break;
-	}
+	// Register state can still be cached on the unaligned branch path. Capture
+	// only the target already written to cpuRegs.pc and the emitted block address.
+	// Diagnostic only; this does not recover execution or change RAM mappings.
+	const std::string diagnostics = fmt::format(
+		"{} (PC: 0x{:08x})\n\nCompiled block: 0x{:08x} (0 = unavailable)\n"
+		"EE RAM: {} MB / IOP RAM: {} MB\nFast memory: {}\n"
+		"Disc: {} / CRC: {:08x}\nXBSX2 Extended {}\n\nPlease send this screen and emulog.txt.",
+		error == 0 ? "Jump to unmapped recLUT page" : "Jump to unaligned address", cpuRegs.pc,
+		compiled_block, Ps2MemSize::ExposedRam >> 20, Ps2MemSize::ExposedIopRam >> 20,
+		CHECK_FASTMEM ? "On" : "Off", VMManager::GetDiscSerial(), VMManager::GetDiscCRC(), BuildVersion::AppVersion);
+	Console.Error("%s", diagnostics.c_str());
+	Host::ReportErrorAsync("R5900 Exception", diagnostics);
 
 	VMManager::SetPaused(true);
 	recExitExecution();
@@ -897,7 +901,7 @@ void SetBranchReg()
 	iBranchTest();
 
 	unaligned.SetTarget();
-	xFastCall((const void*)recError, 1);
+	xFastCall((const void*)recError, 1, s_pCurBlockEx->startpc);
 }
 
 void SetBranchImm(u32 imm)

@@ -1541,6 +1541,10 @@ VMBootResult VMManager::Initialize(const VMBootParameters& boot_params, Error* e
 	UpdateCPUImplementations();
 	mmap_ResetBlockTracking();
 	memSetExtraMemMode(EmuConfig.Cpu.ExtraMemory);
+	Console.WriteLn("XBSX2 Extended %s boot: serial=%s CRC=%08x EE=%u MiB IOP=%u MiB fastmem=%s EE-recompiler=%s",
+		BuildVersion::AppVersion, s_disc_serial.c_str(), s_disc_crc,
+		Ps2MemSize::ExposedRam >> 20, Ps2MemSize::ExposedIopRam >> 20,
+		CHECK_FASTMEM ? "on" : "off", EmuConfig.Cpu.Recompiler.EnableEE ? "on" : "off");
 	Internal::ClearCPUExecutionCaches();
 	FPControlRegister::SetCurrent(EmuConfig.Cpu.FPUFPCR);
 	memBindConditionalHandlers();

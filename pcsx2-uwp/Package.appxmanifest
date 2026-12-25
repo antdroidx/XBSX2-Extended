@@ -8,7 +8,7 @@
 	<Identity
 	  Name="antdroidx.XBSX2Extended"
 	  Publisher="CN=antdroidx.XBSX2Extended"
-	  Version="0.1.0.1" />
+	  Version="0.1.0.2" />
 
 	<Properties>
 		<DisplayName>XBSX2 Extended</DisplayName>

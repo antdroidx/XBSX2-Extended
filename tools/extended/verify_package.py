@@ -30,7 +30,7 @@ def main():
                 identity = manifest.find('p:Identity', NS).attrib
                 assert identity['Name'] == 'antdroidx.XBSX2Extended'
                 assert identity['Publisher'] == 'CN=antdroidx.XBSX2Extended'
-                assert identity['Version'] == '0.1.0.1'
+                assert identity['Version'] == '0.1.0.2'
                 if identity.get('ProcessorArchitecture', 'neutral') != 'x64':
                     assert identity.get('ResourceId'), 'Non-resource application package is not x64'
                     continue
@@ -51,7 +51,7 @@ def main():
                     assert dll in names, f'Missing {dll}'
         assert x64_count == 1
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    info = {'name': 'XBSX2 Extended', 'version': '0.1.0-preview.1', 'source_commit': sha,
+    info = {'name': 'XBSX2 Extended', 'version': '0.1.0-preview.2', 'source_commit': sha,
             'run': os.environ.get('GITHUB_RUN_ID'), 'target': 'Xbox Series X|S x64 AVX2',
             'gameplay_validation': 'Pending physical Xbox acceptance; compilation is not gameplay validation.'}
     (bundle.parent / 'BUILD_INFO.json').write_text(json.dumps(info, indent=2) + '\n')

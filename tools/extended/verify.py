@@ -108,7 +108,7 @@ def main():
     compile_and_run(harness)
     ns = {'p': 'http://schemas.microsoft.com/appx/manifest/foundation/windows10'}
     manifest = ET.fromstring(read('pcsx2-uwp/Package.appxmanifest'))
-    assert manifest.find('p:Identity', ns).attrib == {'Name': 'antdroidx.XBSX2Extended', 'Publisher': 'CN=antdroidx.XBSX2Extended', 'Version': '0.1.0.1'}
+    assert manifest.find('p:Identity', ns).attrib == {'Name': 'antdroidx.XBSX2Extended', 'Publisher': 'CN=antdroidx.XBSX2Extended', 'Version': '0.1.0.2'}
     for path in ROOT.rglob('*.vcxproj*'):
         if 'deps' not in path.parts and 'build' not in path.parts:
             ET.parse(path)

@@ -73,7 +73,7 @@ jobs:
         if: inputs.dependencies_only != true
         uses: actions/upload-artifact@v6
         with:
-          name: XBSX2-Extended-0.1.0-preview.1-AVX2
+          name: XBSX2-Extended-0.1.0-preview.2-AVX2
           if-no-files-found: error
           path: |
             AppPackages/**/*.msixbundle

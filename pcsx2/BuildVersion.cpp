@@ -6,7 +6,7 @@
 namespace BuildVersion
 {
 	// XBSX2 app version.
-	const char* AppVersion = "0.1.0-preview.1";
+	const char* AppVersion = "0.1.0-preview.2";
 
 	// Upstream PCSX2 version this build is based on.
 	const char* Pcsx2BaseVersion = "2.8.2";
